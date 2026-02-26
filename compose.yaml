@@ -1,0 +1,9 @@
+services:
+  db:
+    image: postgres:16.12
+    restart: always
+    shm_size: 256m
+
+    environment:
+      POSTGRES_USER: bayzel
+      POSTGRES_PASSWORD: password123
