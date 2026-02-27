@@ -5,13 +5,17 @@ import (
 	"net/http"
 	"time"
 
+	repo "github.com/BayardoZelaya/go-ecom-api/internal/adapters/postgresql/sqlc"
+	"github.com/BayardoZelaya/go-ecom-api/internal/orders"
 	"github.com/BayardoZelaya/go-ecom-api/internal/products"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5"
 )
 
 type application struct {
 	config config
+	db     *pgx.Conn
 }
 
 func (app *application) mount() http.Handler {
@@ -28,10 +32,18 @@ func (app *application) mount() http.Handler {
 		w.Write([]byte("All good."))
 	})
 
-	productService := products.NewService()
+	productService := products.NewService(repo.New(app.db))
 	productHandler := products.NewHandler(productService)
 
 	r.Get("/products", productHandler.ListProducts)
+	r.Get("/products/{id}", productHandler.FindProductByID)
+	r.Get("/products/name/{name}", productHandler.FindProductByName)
+	r.Post("/products", productHandler.CreateProduct)
+
+	ordersService := orders.NewService(repo.New(app.db), app.db)
+	ordersHandler := orders.NewHandler(ordersService)
+
+	r.Post("/orders", ordersHandler.PlaceOrder)
 
 	return r
 }
